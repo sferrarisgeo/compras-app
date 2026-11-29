@@ -1,0 +1,23 @@
+# Publica la versión subida a la rama "subida" (Compras.apk + version.json) como el Release más reciente.
+# La app lee: releases/latest/download/version.json y releases/latest/download/Compras.apk
+name: Publicar versión
+on:
+  push:
+    branches: [subida]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: subida }
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VER=$(jq -r .versionName version.json)
+          jq -r .notes version.json > notas.txt
+          gh release delete "v$VER" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v$VER" Compras.apk version.json --title "Compras $VER" --notes-file notas.txt --latest --target subida
